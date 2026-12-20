@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星图 · 图文检索</title>
+<style>
+  :root{
+    --blue:#9aaaff;
+    --ink:#e9edff;
+    --muted:rgba(186,198,232,.66);
+    --line:rgba(160,180,255,.16);
+    --card:rgba(13,18,42,.58);
+    --soft:rgba(122,142,240,.12);
+  }
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    margin:0;
+    color:var(--ink);
+    font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:linear-gradient(180deg,#050816 0%,#0B1026 52%,#111637 100%);
+    background-attachment:fixed;
+    letter-spacing:.02em;
+    overflow-x:hidden;
+  }
+  .nebula-layer{position:fixed;inset:-6%;z-index:0;pointer-events:none;overflow:hidden;transform:translate3d(var(--px,0px),var(--py,0px),0);transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+  .nebula{position:absolute;border-radius:50%;filter:blur(80px);will-change:transform;animation:drift 48s ease-in-out infinite alternate}
+  .n1{width:62vw;height:62vw;left:-16vw;top:-22vw;background:radial-gradient(circle,rgba(104,92,214,.30) 0%,rgba(70,76,180,.13) 45%,transparent 72%)}
+  .n2{width:56vw;height:56vw;right:-16vw;top:8vh;background:radial-gradient(circle,rgba(96,170,206,.20) 0%,rgba(58,110,180,.09) 48%,transparent 72%);animation-delay:-15s;animation-duration:58s}
+  .n3{width:72vw;height:48vw;left:14vw;bottom:-24vw;background:radial-gradient(circle,rgba(126,88,190,.22) 0%,rgba(72,62,150,.08) 50%,transparent 74%);animation-delay:-28s;animation-duration:66s}
+  @keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(3vw,2.5vh,0) scale(1.1)}}
+  #sky{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block}
+  .page{position:relative;z-index:2}
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+  header{max-width:1180px;margin:0 auto;padding:38px 20px 8px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;animation:rise 1.2s cubic-bezier(.2,.7,.2,1) both}
+  h1{margin:0;font-size:26px;letter-spacing:.12em;font-weight:500;color:#f3f5ff;text-shadow:0 0 26px rgba(150,170,255,.4)}
+  .sub{margin:8px 0 0;color:var(--muted);font-size:14px;letter-spacing:.05em}
+  .badge{background:rgba(122,142,240,.12);border:1px solid rgba(160,180,255,.2);color:#c4cfff;border-radius:999px;padding:7px 15px;font-size:12px;text-align:center;letter-spacing:.06em;backdrop-filter:blur(10px)}
+  .stop{margin-top:10px;border:1px solid rgba(160,180,255,.2);background:rgba(255,255,255,.03);color:var(--muted);border-radius:999px;padding:5px 13px;font-size:12px;cursor:pointer;transition:all .3s}
+  .stop:hover{color:#e6ecff;border-color:rgba(160,180,255,.4);background:rgba(122,142,240,.12)}
+
+  main{max-width:1180px;margin:0 auto;padding:24px 20px 60px;display:grid;grid-template-columns:320px 1fr;gap:22px;align-items:start}
+  .panel,.results{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:20px;
+    backdrop-filter:blur(22px) saturate(120%);
+    -webkit-backdrop-filter:blur(22px) saturate(120%);
+    box-shadow:0 20px 60px rgba(2,4,18,.4);
+  }
+  .panel{padding:22px;animation:rise 1.2s cubic-bezier(.2,.7,.2,1) .14s both}
+  .results{padding:22px;min-height:520px;animation:rise 1.2s cubic-bezier(.2,.7,.2,1) .28s both}
+  .panel h2,.results h2{margin:0 0 16px;font-size:16px;font-weight:500;letter-spacing:.08em;color:#eef1ff}
+  .tabs{display:flex;background:rgba(6,10,28,.5);border:1px solid rgba(160,180,255,.1);border-radius:12px;padding:4px;margin-bottom:18px}
+  .tab{flex:1;border:0;background:transparent;padding:9px 4px;border-radius:9px;color:var(--muted);cursor:pointer;font-size:13px;letter-spacing:.04em;transition:all .35s}
+  .tab.active{background:rgba(122,142,240,.18);color:#e8edff;box-shadow:0 1px 12px rgba(90,110,220,.2);border:1px solid rgba(160,180,255,.22)}
+  label{display:block;font-weight:500;margin:16px 0 9px;font-size:13px;color:#d8e0ff;letter-spacing:.05em}
+  textarea{width:100%;min-height:104px;resize:vertical;border:1px solid rgba(160,180,255,.16);border-radius:12px;padding:12px 13px;font:inherit;outline:none;background:rgba(5,9,26,.55);color:var(--ink);letter-spacing:.02em;transition:border-color .3s,box-shadow .3s}
+  textarea::placeholder{color:rgba(190,200,235,.32)}
+  textarea:focus,select:focus{border-color:rgba(150,170,255,.5);box-shadow:0 0 0 3px rgba(110,130,240,.14)}
+  .hint{color:var(--muted);font-size:12px;margin:9px 0 11px;line-height:1.6}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{border:1px solid rgba(160,180,255,.18);background:rgba(122,142,240,.08);color:#c3ceff;border-radius:999px;padding:6px 11px;font-size:12px;cursor:pointer;transition:all .3s}
+  .chip:hover{background:rgba(122,142,240,.18);border-color:rgba(160,180,255,.36);color:#eef2ff}
+  .drop{border:1.5px dashed rgba(160,180,255,.28);border-radius:14px;padding:18px 10px;text-align:center;color:var(--muted);background:rgba(5,9,26,.4);transition:background .3s,border-color .3s}
+  .drop strong{display:block;color:#d8e0ff;font-weight:500;margin-bottom:8px}
+  .drop input{display:block;margin:0 auto 8px;max-width:220px;font-size:12px}
+  .drop input::file-selector-button{border:1px solid rgba(160,180,255,.24);background:rgba(122,142,240,.14);color:#c3ceff;border-radius:999px;padding:5px 12px;cursor:pointer;margin-right:10px}
+  .preview{max-width:100%;height:150px;object-fit:contain;margin-top:10px;border-radius:10px;display:none}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0}
+  .row label{margin:0}
+  select{border:1px solid rgba(160,180,255,.18);border-radius:10px;padding:8px 28px 8px 11px;background:rgba(5,9,26,.6);color:var(--ink);font:inherit;outline:none;cursor:pointer}
+  select option{background:#0d1230;color:#e9edff}
+  .submit{width:100%;border:0;background:linear-gradient(135deg,#5b63e8 0%,#8a5cf0 100%);color:#fff;border-radius:999px;padding:12px;font-weight:500;font-size:14px;letter-spacing:.12em;cursor:pointer;box-shadow:0 10px 28px rgba(91,99,232,.3);transition:transform .3s,box-shadow .3s,filter .3s}
+  .submit:hover{filter:brightness(1.12);transform:translateY(-1px);box-shadow:0 14px 34px rgba(120,110,240,.4)}
+  .note{border-top:1px solid rgba(160,180,255,.12);margin-top:20px;padding-top:14px;color:var(--muted);font-size:11px;line-height:1.8}
+
+  .summary{background:rgba(122,142,240,.08);border:1px solid rgba(160,180,255,.14);border-radius:12px;padding:11px 14px;color:#c4ceee;font-size:12px;margin-bottom:20px}
+  .sort{float:right;color:var(--muted);font-size:11px;font-weight:400;letter-spacing:.04em}
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:380px;color:var(--muted);text-align:center}
+  .empty h2{color:#dfe6ff;font-size:16px;font-weight:500;letter-spacing:.08em;margin:0 0 10px}
+  .empty p{font-size:13px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+  .card{border:1px solid rgba(160,180,255,.14);border-radius:14px;overflow:hidden;background:rgba(8,12,32,.5);transition:transform .4s cubic-bezier(.2,.7,.2,1),box-shadow .4s,border-color .4s}
+  .card:hover{transform:translateY(-3px);border-color:rgba(170,185,255,.36);box-shadow:0 0 0 1px rgba(150,170,255,.06),0 16px 44px rgba(90,110,230,.25)}
+  .card img{width:100%;height:180px;object-fit:cover;display:block;background:#101636}
+  .card-body{padding:13px}
+  .card-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);letter-spacing:.04em}
+  .card-meta span:first-child{color:#a9b8ff;font-weight:500}
+  .bar{height:4px;background:rgba(122,142,240,.14);border-radius:99px;margin:10px 0 11px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#5b63e8,#a48bff);border-radius:99px}
+  .caption{margin:0 0 7px;font-weight:500;font-size:13px;color:#e7ecff;line-height:1.5}
+  .headline{margin:0 0 11px;color:var(--muted);font-size:12px;line-height:1.5}
+  .file{margin:0;color:rgba(160,172,205,.5);font-size:10px;word-break:break-all}
+  .error{background:rgba(180,60,90,.12);border:1px solid rgba(240,120,150,.28);color:#ffc2d0;padding:11px 14px;border-radius:12px;margin-bottom:16px;font-size:13px}
+
+  @media(max-width:800px){
+    main{grid-template-columns:1fr;padding:18px 14px 40px}
+    header{flex-direction:column;padding:28px 14px 4px}
+    .badge{text-align:left}
+    .nebula{filter:blur(50px)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .nebula{animation:none !important}
+    header,.panel,.results{animation:none !important;opacity:1 !important;transform:none !important}
+    .nebula-layer{transition:none !important;transform:none !important}
+    .card,.submit,.chip,.tab,.stop,.drop{transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="nebula-layer" aria-hidden="true">
+  <div class="nebula n1"></div>
+  <div class="nebula n2"></div>
+  <div class="nebula n3"></div>
+</div>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="page">
+<header>
+  <div>
+    <h1>星图 · 图文检索</h1>
+    <p class="sub">输入英文或上传图片，在图库中寻找相似的光点。</p>
+  </div>
+  <div>
+    <div class="badge">{{BADGE}}</div>
+    <form method="post" action="/stop"><button class="stop" type="submit">停止服务</button></form>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>开始探索</h2>
+    <div class="tabs">
+      <button class="tab {{TEXT_ACTIVE}}" type="button" data-mode="text">英文文字</button>
+      <button class="tab {{IMAGE_ACTIVE}}" type="button" data-mode="image">上传图片</button>
+    </div>
+    <form id="search-form" method="post" action="/search" enctype="multipart/form-data">
+      <input type="hidden" name="mode" id="mode" value="{{MODE}}">
+
+      <div id="text-block">
+        <label for="text">英文描述或问题</label>
+        <textarea id="text" name="text" placeholder="例如：a dog playing on the beach">{{TEXT_VALUE}}</textarea>
+        <p class="hint">也可以试：What can people use to travel on water?</p>
+        <div class="chips">
+          <button class="chip" type="button" data-query="a dog on the beach">海边的狗</button>
+          <button class="chip" type="button" data-query="a red bus on the street">街道上的红色巴士</button>
+          <button class="chip" type="button" data-query="a boat on the water">水上交通工具</button>
+        </div>
+      </div>
+
+      <div id="image-block">
+        <label for="image">选择图片，或拖到这里</label>
+        <div class="drop" id="drop">
+          <input type="file" id="image" name="image" accept="image/*">
+          <strong>选择图片，或拖到这里</strong>
+          <span>JPEG、PNG 等图片，最大 8 MB</span>
+          <img class="preview" id="preview" alt="预览">
+        </div>
+        <p class="hint">可以上传自己的新图片，无需先放入图库。</p>
+      </div>
+
+      <div class="row">
+        <label for="top_k">每类显示结果数</label>
+        <select id="top_k" name="top_k">{{TOPK_OPTIONS}}</select>
+      </div>
+      <button class="submit" type="submit">开始检索</button>
+    </form>
+
+    <div class="note">
+      模型：真实预训练 OpenAI CLIP ViT-B/32<br>
+      推理：NumPy · CPU<br>
+      输出是图库图片与已有英文 caption 的检索结果。余弦相似度表示匹配程度，不表示成功概率。
+    </div>
+  </section>
+
+  <section class="results">
+    {{ERROR}}
+    {{SUMMARY}}
+    <h2>检索结果 <span class="sort">按相似度排序</span></h2>
+    {{RESULTS}}
+  </section>
+</main>
+</div>
+
+<script>
+(function(){
+  const canvas=document.getElementById('sky');
+  const ctx=canvas.getContext?canvas.getContext('2d'):null;
+  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const layer=document.querySelector('.nebula-layer');
+  const tints=['255,255,255','205,222,255','255,236,190'];
+  let W=0,H=0,dpr=1,stars=[],meteor=null,nextMeteor=0,last=0,px=0,py=0,tx=0,ty=0;
+
+  function makeStars(){
+    const count=Math.min(240,Math.max(90,Math.round(innerWidth*innerHeight/7000)));
+    stars=[];
+    for(let i=0;i<count;i++){
+      const gold=Math.random()<.08;
+      stars.push({
+        x:Math.random()*W,y:Math.random()*H,
+        r:Math.random()*1.15+.35,
+        a:Math.random()*.45+.28,
+        tw:Math.random()*.45+.25,
+        ph:Math.random()*Math.PI*2,
+        d:Math.random()*.75+.25,
+        c:gold?tints[2]:(Math.random()<.3?tints[1]:tints[0])
+      });
+    }
+  }
+
+  function resize(){
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    W=innerWidth;H=innerHeight;
+    canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+    canvas.style.width=W+'px';canvas.style.height=H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    makeStars();
+    if(reduce)draw(0,true);
+  }
+
+  function draw(dt,still){
+    ctx.clearRect(0,0,W,H);
+    const t=still?0:performance.now()/1000;
+    if(!still){px+=(tx-px)*.045;py+=(ty-py)*.045;}
+    for(const s of stars){
+      if(!still){
+        s.y-=s.d*.035*(dt/16.67);
+        if(s.y<-4){s.y=H+4;s.x=Math.random()*W;}
+      }
+      const flick=still?1:(.78+.22*Math.sin(t*s.tw+s.ph));
+      ctx.beginPath();
+      ctx.fillStyle='rgba('+s.c+','+(s.a*flick).toFixed(3)+')';
+      ctx.arc(s.x+px*s.d*9,s.y+py*s.d*9,s.r,0,Math.PI*2);
+      ctx.fill();
+    }
+    if(!still&&meteor){
+      const len=26;
+      const g=ctx.createLinearGradient(meteor.x,meteor.y,meteor.x-meteor.vx*len,meteor.y-meteor.vy*len);
+      const fade=Math.min(1,meteor.life/12)*Math.min(1,(meteor.max-meteor.life)/25);
+      g.addColorStop(0,'rgba(226,236,255,'+(.85*fade).toFixed(3)+')');
+      g.addColorStop(1,'rgba(150,170,255,0)');
+      ctx.strokeStyle=g;ctx.lineWidth=1.6;ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(meteor.x,meteor.y);
+      ctx.lineTo(meteor.x-meteor.vx*len,meteor.y-meteor.vy*len);
+      ctx.stroke();
+    }
+  }
+
+  function animate(now){
+    const dt=Math.min(40,(now-last)||16);
+    last=now;
+    if(!meteor&&now>nextMeteor){
+      meteor={x:W*(.55+Math.random()*.35),y:-30,vx:-2.8-Math.random()*.8,vy:1.9+Math.random()*.5,life:0,max:90};
+    }
+    if(meteor){
+      meteor.x+=meteor.vx*dt/16.67;meteor.y+=meteor.vy*dt/16.67;meteor.life+=dt/16.67;
+      if(meteor.life>meteor.max||meteor.y>H+60){
+        meteor=null;nextMeteor=now+9000+Math.random()*11000;
+      }
+    }
+    draw(dt,false);
+    requestAnimationFrame(animate);
+  }
+
+  if(ctx){
+    resize();
+    addEventListener('resize',resize,{passive:true});
+    if(!reduce){
+      nextMeteor=performance.now()+4000+Math.random()*5000;
+      requestAnimationFrame(animate);
+      addEventListener('mousemove',e=>{
+        tx=(e.clientX/innerWidth-.5)*2;ty=(e.clientY/innerHeight-.5)*2;
+        layer.style.setProperty('--px',(tx*7).toFixed(2)+'px');
+        layer.style.setProperty('--py',(ty*7).toFixed(2)+'px');
+      },{passive:true});
+    }
+  }
+})();
+
+  const modeInput=document.getElementById('mode');
+  const tabs=[...document.querySelectorAll('.tab')];
+  const textBlock=document.getElementById('text-block');
+  const imageBlock=document.getElementById('image-block');
+  const fileInput=document.getElementById('image');
+  const preview=document.getElementById('preview');
+  const drop=document.getElementById('drop');
+
+  function setMode(mode){
+    modeInput.value=mode;
+    tabs.forEach(t=>t.classList.toggle('active',t.dataset.mode===mode));
+    textBlock.style.display=mode==='text'?'':'none';
+    imageBlock.style.display=mode==='image'?'':'none';
+  }
+  tabs.forEach(t=>t.addEventListener('click',()=>setMode(t.dataset.mode)));
+  document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{
+    document.getElementById('text').value=c.dataset.query;
+    setMode('text');
+  }));
+  fileInput.addEventListener('change',()=>{
+    if(!fileInput.files[0])return;
+    preview.src=URL.createObjectURL(fileInput.files[0]);
+    preview.style.display='block';
+  });
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{
+    e.preventDefault();drop.style.background='rgba(122,142,240,.16)';drop.style.borderColor='rgba(160,180,255,.5)';
+  }));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{
+    e.preventDefault();drop.style.background='';drop.style.borderColor='';
+  }));
+  drop.addEventListener('drop',e=>{
+    if(e.dataTransfer.files[0]){
+      fileInput.files=e.dataTransfer.files;
+      fileInput.dispatchEvent(new Event('change'));
+    }
+  });
+  setMode(modeInput.value||'text');
+</script>
+</body>
+</html>
