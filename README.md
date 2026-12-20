@@ -1,5 +1,5 @@
 # Project 4: NumPy Image-Text Encoding and Retrieval
-（openclip.npz太大，本GitHub中没有，请自己准备）
+
 本项目使用纯 NumPy 实现了 OpenCLIP ViT-B-32 的图像编码、文本编码、图文相似度与对称对比损失，并支持命令行检索及 FastAPI 网页演示。图像编码器复用已完成的 P1 实现，文本编码与 CLIP 目标函数完成 TODO-07 至 TODO-09。
 
 ## 实现内容
@@ -54,6 +54,15 @@ python -B test.py --text "a basketball player" --output results
 ```
 
 ## 网页演示
+
+最简单的方式（Windows 双击即可，无需敲命令）：
+
+1. 首次使用：双击 `安装依赖.cmd`（需要联网，只做一次）。
+2. 以后每次：双击 `启动网页.cmd`，服务启动后浏览器会自动打开
+   <http://127.0.0.1:8765>。想停止时点网页右上角"停止服务"，
+   或在该黑色窗口按 Ctrl+C。
+
+也可以手动在终端运行：
 ```bash
 python -B web_app.py
 ```
@@ -77,3 +86,4 @@ python -B web_app.py
 - demo_data/：十案例运行材料，不可拆走。
 - test.py：检查与命令行检索入口。
 - web_app.py、templates/index.html：网页演示入口与模板。
+- 安装依赖.cmd、启动网页.cmd：双击安装的依赖 / 双击启动网页并自动打开浏览器（Windows）。
