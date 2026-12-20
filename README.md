@@ -1,5 +1,5 @@
 # Project 4: NumPy Image-Text Encoding and Retrieval
-
+（openclip.npz太大，本GitHub中没有，请自己准备）
 本项目使用纯 NumPy 实现了 OpenCLIP ViT-B-32 的图像编码、文本编码、图文相似度与对称对比损失，并支持命令行检索及 FastAPI 网页演示。图像编码器复用已完成的 P1 实现，文本编码与 CLIP 目标函数完成 TODO-07 至 TODO-09。
 
 ## 实现内容
