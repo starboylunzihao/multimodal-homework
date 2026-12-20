@@ -11,6 +11,7 @@ import html
 import json
 import re
 import signal
+import sys
 import tempfile
 import threading
 import time
@@ -232,11 +233,26 @@ async def stop():
     return HTMLResponse('<p style="font-family:sans-serif;padding:24px">服务已停止，可以关闭此页面。</p>')
 
 
+def _open_browser_when_ready():
+    """等服务真正监听端口后再打开浏览器，避免打开时还没就绪。"""
+    import socket
+    import webbrowser
+    for _ in range(60):
+        try:
+            with socket.create_connection(('127.0.0.1', 8765), timeout=0.5):
+                webbrowser.open('http://127.0.0.1:8765')
+                return
+        except OSError:
+            time.sleep(0.5)
+
+
 def main():
     global _server
     config = uvicorn.Config(app, host='127.0.0.1', port=8765, log_level='info')
     _server = uvicorn.Server(config)
     print('Open http://127.0.0.1:8765')
+    if '--no-browser' not in sys.argv:
+        threading.Thread(target=_open_browser_when_ready, daemon=True).start()
     _server.run()
 
 
